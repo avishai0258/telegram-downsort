@@ -41,7 +41,7 @@ def clock() -> str:
 
 
 HELP = (
-    "<b>📥 telefin</b>: Telegram → your media library\n\n"
+    "<b>📥 Downsort</b>: Telegram → your media library\n\n"
     "Forward or send me a movie or an episode. I will:\n"
     "1. name it from the caption, not from the random file name\n"
     "2. look it up on TMDB and sort it into <b>Movies</b> or <b>Series</b>\n"

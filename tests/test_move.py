@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from telefin import bot
+from downsort import bot
 
 
 def _cross_disk(monkeypatch):
@@ -24,7 +24,7 @@ def test_move_across_disks_copies_then_deletes(tmp_path, monkeypatch):
     assert dst.read_bytes() == data
     assert not src.exists()
     assert seen[-1] == len(data)
-    assert os.listdir(dst.parent) == ["Movie (2020).mkv"]      # no .telefin-copy left behind
+    assert os.listdir(dst.parent) == ["Movie (2020).mkv"]      # no .downsort-copy left behind
 
 
 def test_library_full_keeps_the_file(tmp_path, monkeypatch):

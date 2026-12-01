@@ -1,4 +1,4 @@
-from telefin.scheduler import Scheduler, Settings, Slot
+from downsort.scheduler import Scheduler, Settings, Slot
 
 
 def slots():

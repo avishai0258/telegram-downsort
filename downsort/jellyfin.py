@@ -7,7 +7,7 @@ import time
 
 import aiohttp
 
-log = logging.getLogger("telefin.jellyfin")
+log = logging.getLogger("downsort.jellyfin")
 
 
 class JellyfinError(Exception):
@@ -20,7 +20,7 @@ class Jellyfin:
         self.url = url.rstrip("/")
         self.headers = {
             "X-Emby-Token": api_key,
-            "Authorization": f'MediaBrowser Client="telefin", Device="telefin", DeviceId="telefin", '
+            "Authorization": f'MediaBrowser Client="Downsort", Device="Downsort", DeviceId="downsort", '
                              f'Version="1.0", Token="{api_key}"',
         }
 

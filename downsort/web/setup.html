@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>telefin setup</title>
+<title>Downsort setup</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#677084;--line:#e2e5eb;--accent:#2f6fde;--ok:#1b8a4c;--bad:#c4352b;--warn:#a96a00;--chip:#eef2fb}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d2129;--fg:#e8ebf1;--muted:#98a1b3;--line:#2e3440;--accent:#6f9bff;--ok:#4cc38a;--bad:#ff7a6e;--warn:#e0a63a;--chip:#252c3a}}
@@ -66,7 +66,7 @@ input.ltr,.ltr{direction:ltr;text-align:left}
 </head>
 <body>
 <header>
-  <h1>telefin <small>setup</small> <small id="ver"></small></h1>
+  <h1>Downsort <small>setup</small> <small id="ver"></small></h1>
 </header>
 <main>
   <div class="steps" id="steps"></div>
@@ -74,14 +74,14 @@ input.ltr,.ltr{direction:ltr;text-align:left}
   <!-- 1. TELEGRAM -->
   <section data-step="telegram">
     <h2>1. Telegram</h2>
-    <p class="lead">Three keys connect telefin to Telegram. Each takes about a minute.</p>
+    <p class="lead">Three keys connect Downsort to Telegram. Each takes about a minute.</p>
 
     <div class="field">
       <label>API ID &amp; API hash</label>
       <ol class="how">
         <li>Open <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a> and log in with your phone number (the code arrives in Telegram).</li>
         <li>Click <b>API development tools</b>.</li>
-        <li>Fill <b>App title</b> and <b>Short name</b> with anything (e.g. <code>telefin</code>), platform <b>Other</b>, then <b>Create application</b>.</li>
+        <li>Fill <b>App title</b> and <b>Short name</b> with anything (e.g. <code>downsort</code>), platform <b>Other</b>, then <b>Create application</b>.</li>
         <li>Copy <b>App api_id</b> and <b>App api_hash</b> here.</li>
       </ol>
       <div class="row" style="margin-top:8px">
@@ -183,7 +183,7 @@ input.ltr,.ltr{direction:ltr;text-align:left}
     <div class="msg bad" id="saveErr"></div>
     <div id="doneBox" class="done-box" style="display:none">
       <div class="big">✅</div>
-      <h2>Saved. telefin is starting.</h2>
+      <h2>Saved. Downsort is starting.</h2>
       <p>In a few seconds it messages you in Telegram. Then forward it a movie.</p>
       <p id="botLink"></p>
       <p class="hint">This page closes now. To change settings later, send /setup to the bot.</p>

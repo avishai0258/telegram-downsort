@@ -1,4 +1,4 @@
-"""Entry point: python -m telefin"""
+"""Entry point: python -m downsort"""
 from __future__ import annotations
 
 import asyncio
@@ -30,13 +30,27 @@ def _drop_privileges(cfg) -> None:
     os.environ["HOME"] = cfg.config_dir
 
 
+def _migrate_old_names(log) -> None:
+    """Versions before 1.0.1 were called telefin: keep their Telegram session and settings file."""
+    d = os.environ.get("CONFIG_DIR", "/config")
+    for old, new in (("telefin.session", "downsort.session"), ("telefin.env", "downsort.env")):
+        src, dst = os.path.join(d, old), os.path.join(d, new)
+        if os.path.exists(src) and not os.path.exists(dst):
+            try:
+                os.replace(src, dst)
+                log.info("renamed %s to %s", old, new)
+            except OSError as e:
+                log.warning("could not rename %s: %s", old, e)
+
+
 def main() -> None:
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO").upper(), stream=sys.stdout,
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
                         datefmt="%Y-%m-%d %H:%M:%S")
     logging.getLogger("telethon").setLevel(logging.WARNING)
-    log = logging.getLogger("telefin")
-    log.info("telefin %s starting", __version__)
+    log = logging.getLogger("downsort")
+    log.info("Downsort %s starting", __version__)
+    _migrate_old_names(log)
     if missing_required():               # first start: serve the setup page until it is filled in
         from .setup_web import wait_for_setup
         try:

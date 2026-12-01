@@ -20,7 +20,7 @@ import time
 
 from telethon import TelegramClient, errors
 
-log = logging.getLogger("telefin.transfer")
+log = logging.getLogger("downsort.transfer")
 
 REQUEST = 512 * 1024          # bytes per getFile request (Telegram maximum)
 BLOCK = 8 * 1024 * 1024       # unit of work; a multiple of 1 MB so every offset stays aligned

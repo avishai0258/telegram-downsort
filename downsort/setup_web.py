@@ -1,4 +1,4 @@
-"""The setup page: a small web form that writes /config/telefin.env.
+"""The setup page: a small web form that writes /config/downsort.env.
 
 It runs on its own when the required settings are missing (first start), and on
 demand from /setup in Telegram, behind a one-time link, to change settings later.
@@ -17,7 +17,7 @@ from aiohttp import web
 
 from . import __version__, config
 
-log = logging.getLogger("telefin.setup")
+log = logging.getLogger("downsort.setup")
 
 PAGE = os.path.join(os.path.dirname(__file__), "web", "setup.html")
 SECRETS = ("TG_API_HASH", "TG_BOT_TOKEN", "TMDB_API_KEY", "JELLYFIN_API_KEY")
@@ -153,12 +153,12 @@ class SetupServer:
         if self.token:
             if self.expires and time.monotonic() > self.expires:
                 return web.Response(status=410, text="This link has expired. Send /setup to the bot for a new one.")
-            given = request.query.get("t") or request.cookies.get("telefin_setup")
+            given = request.query.get("t") or request.cookies.get("downsort_setup")
             if not given or not secrets.compare_digest(given, self.token):
                 return web.Response(status=403, text="Open the link the bot sent you (/setup in Telegram).")
         resp = await handler(request)
         if self.token and request.query.get("t"):
-            resp.set_cookie("telefin_setup", self.token, httponly=True, samesite="Strict", max_age=1800)
+            resp.set_cookie("downsort_setup", self.token, httponly=True, samesite="Strict", max_age=1800)
         resp.headers["Cache-Control"] = "no-store"
         return resp
 
@@ -186,7 +186,7 @@ class SetupServer:
                            ("SERIES_DIR", ("series", "Series", "tv", "TV", "TV Shows", "Shows", "סדרות"))):
             hit = next((_join(media, o) for o in opts if os.path.isdir(_join(media, o))), "")
             suggest[name] = hit or _join(media, opts[0])
-        suggest["TEMP_DIR"] = _join(dl or media, ".telefin-incomplete" if not dl else "incomplete")
+        suggest["TEMP_DIR"] = _join(dl or media, ".downsort-incomplete" if not dl else "incomplete")
         suggest["OTHER_DIR"] = _join(dl or media, "other")
         return web.json_response({"version": __version__, "first_run": not self.bot_running,
                                   "values": values, "roots": [disk_info(r) for r in rs], "suggest": suggest,
@@ -351,7 +351,7 @@ async def wait_for_setup() -> None:
     """First start without settings: serve the page until it saves them."""
     srv = SetupServer()
     await srv.start()
-    log.warning("telefin is not set up yet. Open http://<this-server's-address>:%s in a browser.", port())
+    log.warning("Downsort is not set up yet. Open http://<this-server's-address>:%s in a browser.", port())
     await srv.saved.wait()
     await srv.stop()
 

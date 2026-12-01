@@ -1,6 +1,6 @@
 import asyncio
 
-from telefin.metadata import Lookup
+from downsort.metadata import Lookup
 
 
 class FakeLookup(Lookup):

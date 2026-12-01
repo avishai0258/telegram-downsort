@@ -1,12 +1,12 @@
-<p align="center"><img src="assets/icon.png" width="128" alt="telefin icon"></p>
+<p align="center"><img src="assets/icon.png" width="128" alt="Downsort icon"></p>
 
-<h1 align="center">telefin</h1>
+<h1 align="center">Downsort</h1>
 <p align="center"><b>Forward a movie or an episode to a Telegram bot. It lands in Jellyfin, correctly named, with subtitles.</b></p>
 
 ---
 
 Telegram files usually have names like `VID_20240312_ab12.mp4`, but the channel's caption says
-*"House of the Dragon season 2 episode 3"*. telefin reads the caption, looks the title up on TMDB and saves the file
+*"House of the Dragon season 2 episode 3"*. Downsort reads the caption, looks the title up on TMDB and saves the file
 where Jellyfin, Plex and Emby expect it:
 
 ```
@@ -52,14 +52,14 @@ You need a server with Docker (a NAS, a mini PC, Unraid…) and about 5 minutes.
 
 ### 1. Start the container
 
-Create a folder (for example `docker/telefin`), save this as `docker-compose.yml` inside it, and change the
+Create a folder (for example `docker/downsort`), save this as `docker-compose.yml` inside it, and change the
 two paths on the left:
 
 ```yaml
 services:
-  telefin:
-    image: ghcr.io/avishai0258/telefin:latest
-    container_name: telefin
+  downsort:
+    image: ghcr.io/avishai0258/telegram-downsort:latest
+    container_name: downsort
     restart: unless-stopped
     ports:
       - "8765:8765"                          # setup page
@@ -101,15 +101,15 @@ If a value is wrong, the container stops with a clear message in its log, for ex
 
 ## NAS notes
 
-**UGREEN (UGOS Pro).** Docker app → **Project → Create**. Pick a folder such as `docker/telefin` and paste the
+**UGREEN (UGOS Pro).** Docker app → **Project → Create**. Pick a folder such as `docker/downsort` and paste the
 `docker-compose.yml`. Shares live under `/volume1/<share>` or `/volume2/<share>`; **Storage** shows which
 volume is on an M.2 SSD: use a folder there for `/downloads`.
 
-**Synology (DSM 7).** Container Manager → **Project → Create**, folder `/volume1/docker/telefin`.
+**Synology (DSM 7).** Container Manager → **Project → Create**, folder `/volume1/docker/downsort`.
 Media is usually `/volume1/video`.
 
-**Unraid.** Use the Compose Manager plugin, or add a container with image `ghcr.io/avishai0258/telefin:latest`,
-map `/config` to `/mnt/user/appdata/telefin`, `/media` to your media share, `/downloads` to a cache-pool
+**Unraid.** Use the Compose Manager plugin, or add a container with image `ghcr.io/avishai0258/telegram-downsort:latest`,
+map `/config` to `/mnt/user/appdata/downsort`, `/media` to your media share, `/downloads` to a cache-pool
 folder, and port `8765`.
 
 **Let the hard disks sleep.** Mount a folder on your SSD/NVMe as `/downloads` and pick a folder inside it as the
@@ -121,12 +121,12 @@ disk instead: the finished file is then moved instantly, not copied.
 **File owner.** New files get the owner of your movies folder (the setup page fills in `PUID`/`PGID`), so you
 can rename and delete them over the network.
 
-**Jellyfin sees different paths?** If Jellyfin mounts the movies as `/data/movies` while telefin sees
+**Jellyfin sees different paths?** If Jellyfin mounts the movies as `/data/movies` while Downsort sees
 `/media/movies`, the setup page's Jellyfin check finds the matching library folders and fills them in.
 
 ## Settings
 
-The setup page writes these to `config/telefin.env`. They can also be set as environment variables or in a
+The setup page writes these to `config/downsort.env`. They can also be set as environment variables or in a
 `.env` file ([`.env.example`](.env.example) explains each one); environment variables win. Only the first four are required.
 
 | Variable | Default | Meaning |
@@ -186,11 +186,11 @@ On a NAS: open the project, **Redeploy**, and tick **pull the latest image**.
 ```sh
 pip install -r requirements.txt pytest
 python -m pytest tests
-docker build -t telefin .
+docker build -t downsort .
 ```
 
 Images for `linux/amd64` and `linux/arm64` are built by GitHub Actions and published to
-`ghcr.io/avishai0258/telefin` on every push to `main` and for every `v*` tag.
+`ghcr.io/avishai0258/telegram-downsort` on every push to `main` and for every `v*` tag.
 
 ## License
 

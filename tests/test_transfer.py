@@ -3,8 +3,8 @@ import os
 
 from telethon import errors
 
-from telefin import transfer
-from telefin.transfer import Control, Progress, download
+from downsort import transfer
+from downsort.transfer import Control, Progress, download
 
 
 class FakeMessage:

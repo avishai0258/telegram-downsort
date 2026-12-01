@@ -13,7 +13,7 @@ from telethon import Button
 from . import naming, organizer, ui
 from .jellyfin import JellyfinError
 
-log = logging.getLogger("telefin.organize")
+log = logging.getLogger("downsort.organize")
 TMDB_LINK = re.compile(r"themoviedb\.org/(movie|tv)/(\d+)|^tmdb[:\s]*(\d+)$", re.I)
 
 

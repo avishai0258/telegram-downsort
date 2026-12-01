@@ -1,7 +1,7 @@
 """Settings, with first-run validation.
 
 Values come from environment variables (docker-compose / .env) and from
-/config/telefin.env, the file the setup page writes. Environment variables win.
+/config/downsort.env, the file the setup page writes. Environment variables win.
 Only four settings are required: TG_API_ID, TG_API_HASH, TG_BOT_TOKEN and
 ALLOWED_USERS. Everything else has a default that works with the example
 docker-compose.yml.
@@ -20,7 +20,7 @@ MODES = {"gentle": 2, "normal": 4, "fast": 6}
 BOOST_CONNECTIONS = 8
 
 
-SETTINGS_FILE = "telefin.env"
+SETTINGS_FILE = "downsort.env"
 REQUIRED = ("TG_API_ID", "TG_API_HASH", "TG_BOT_TOKEN", "ALLOWED_USERS")
 
 
@@ -54,7 +54,7 @@ def write_file(path: str, values: dict[str, str]) -> None:
     tmp = path + ".tmp"
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(tmp, "w", encoding="utf-8") as f:
-        f.write("# Written by the telefin setup page. Environment variables override these.\n")
+        f.write("# Written by the downsort setup page. Environment variables override these.\n")
         for k, v in values.items():
             if v != "":
                 f.write(f"{k}={str(v).replace(chr(10), ' ')}\n")
@@ -232,7 +232,7 @@ def load(extra: dict[str, str] | None = None) -> Config:
         name_prompt=_env("NAME_PROMPT", "always").lower(),
         name_timeout=_int("NAME_TIMEOUT", 10, 0, 1440),
         fallback_temp_dir=_env("FALLBACK_TEMP_DIR",
-                               os.path.join(os.path.dirname(movies_dir.rstrip("/")) or "/", ".telefin-incomplete")),
+                               os.path.join(os.path.dirname(movies_dir.rstrip("/")) or "/", ".downsort-incomplete")),
         min_free_gb=_int("MIN_FREE_GB", 2, 0, 1000),
         max_retries=_int("MAX_RETRIES", 5, 0, 50),
         series_folder_year=_bool("SERIES_FOLDER_YEAR", False),
@@ -259,8 +259,8 @@ def load_or_exit() -> Config:
     try:
         return load()
     except ConfigError as e:
-        print("\n*** telefin cannot start: please fix these settings ***\n", file=sys.stderr)
+        print("\n*** Downsort cannot start: please fix these settings ***\n", file=sys.stderr)
         print(str(e), file=sys.stderr)
-        print("\nSee .env.example in https://github.com/avishai0258/telefin for every option.\n",
+        print("\nSee .env.example in https://github.com/avishai0258/telegram-downsort for every option.\n",
               file=sys.stderr, flush=True)
         sys.exit(2)

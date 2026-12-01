@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from . import naming
 from .metadata import Lookup, Match
 
-log = logging.getLogger("telefin.organizer")
+log = logging.getLogger("downsort.organizer")
 SKIP_DIRS = {"#recycle", "@eaDir", "#snapshot", "lost+found"}
 MOVIE_OK = re.compile(r"^(?P<name>.+) \((?P<year>\d{4})\)$")
 RANDOM_NAME = re.compile(r"^(?:AgAD\w+|_?\w{5,6}~\w|\w{1,3}|IMG_\d+|VID_\d+|telegram_\d+|\d+)$", re.I)
@@ -76,7 +76,7 @@ class Plan:
         return path
 
     def as_text(self) -> str:
-        out = [f"telefin library plan, {time.strftime('%Y-%m-%d %H:%M', time.localtime(self.created))}",
+        out = [f"Downsort library plan, {time.strftime('%Y-%m-%d %H:%M', time.localtime(self.created))}",
                f"{len(self.sure)} sure, {len(self.review)} to review, {len(self.unknown)} not identified, "
                f"{self.already_ok} already fine", ""]
         for title, group in (("SURE (applied with Apply)", self.sure), ("TO REVIEW", self.review),

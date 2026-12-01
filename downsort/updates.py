@@ -10,8 +10,8 @@ import aiohttp
 
 from . import __version__
 
-log = logging.getLogger("telefin.updates")
-REPO = os.environ.get("UPDATE_REPO", "avishai0258/telefin")
+log = logging.getLogger("downsort.updates")
+REPO = os.environ.get("UPDATE_REPO", "avishai0258/telegram-downsort")
 
 
 def _parse(v: str) -> tuple[int, ...]:
@@ -28,7 +28,7 @@ async def latest_release(http: aiohttp.ClientSession) -> dict | None:
     url = f"https://api.github.com/repos/{REPO}/releases/latest"
     try:
         async with http.get(url, headers={"Accept": "application/vnd.github+json",
-                                          "User-Agent": "telefin-update-check"},
+                                          "User-Agent": "downsort-update-check"},
                             timeout=aiohttp.ClientTimeout(total=20)) as r:
             if r.status != 200:
                 return None

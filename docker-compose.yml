@@ -1,12 +1,12 @@
-# telefin: forward a movie or episode to your Telegram bot, it lands in Jellyfin/Plex.
+# Downsort: forward a movie or episode to your Telegram bot, it lands in Jellyfin/Plex.
 #
 # 1. Change the two folders on the LEFT side of the volumes below to folders on your server.
 # 2. docker compose up -d
 # 3. Open http://<your-server>:8765 and follow the setup page. That's it.
 services:
-  telefin:
-    image: ghcr.io/avishai0258/telefin:latest
-    container_name: telefin
+  downsort:
+    image: ghcr.io/avishai0258/telegram-downsort:latest
+    container_name: downsort
     restart: unless-stopped
     ports:
       - "8765:8765"            # setup page

@@ -1,6 +1,6 @@
 import pytest
 
-from telefin import config
+from downsort import config
 
 # a made-up token in the right shape, built at runtime so secret scanners don't mistake it for a real one
 FAKE_TOKEN = "1" * 9 + ":" + "x" * 35

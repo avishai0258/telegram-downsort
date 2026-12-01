@@ -1,6 +1,6 @@
 import pytest
 
-from telefin.naming import episode_relpath, movie_relpath, parse
+from downsort.naming import episode_relpath, movie_relpath, parse
 
 CASES = [
     # caption, filename, title, year, season, episode

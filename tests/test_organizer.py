@@ -1,8 +1,8 @@
 import asyncio
 import os
 
-from telefin import organizer
-from telefin.metadata import Match, score
+from downsort import organizer
+from downsort.metadata import Match, score
 
 
 class FakeLookup:
@@ -79,7 +79,7 @@ def test_mixed_folder_and_ext_duplicates(tmp_path):
 
 
 def test_trimmed_variants():
-    from telefin.metadata import _trimmed
+    from downsort.metadata import _trimmed
     v = _trimmed("שבי גוזלן בית הבובות של גבי")
     assert "בית הבובות של גבי" in v
     assert "קופצים בראש" in _trimmed("שבי גוזלן קופצים בראש")

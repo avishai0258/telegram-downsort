@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import aiohttp
 
-log = logging.getLogger("telefin.metadata")
+log = logging.getLogger("downsort.metadata")
 TMDB = "https://api.themoviedb.org/3"
 SURE = 0.85       # score at or above this is applied without asking
 

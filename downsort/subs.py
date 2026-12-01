@@ -8,7 +8,7 @@ import shutil
 
 from .naming import SUB_EXT
 
-log = logging.getLogger("telefin.subs")
+log = logging.getLogger("downsort.subs")
 
 
 def available() -> bool:

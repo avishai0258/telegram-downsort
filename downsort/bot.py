@@ -22,7 +22,7 @@ from .config import MODES
 from .scheduler import Scheduler, Settings, Slot
 from .transfer import Control, Progress, download
 
-log = logging.getLogger("telefin")
+log = logging.getLogger("downsort")
 LANG_NAMES = {"heb": "Hebrew", "eng": "English", "ara": "Arabic", "rus": "Russian", "fre": "French",
               "spa": "Spanish", "ger": "German"}
 EDIT_EVERY = 3.0
@@ -94,7 +94,7 @@ class Bot(OrganizeMixin):
     def __init__(self, cfg: Config):
         self.cfg = cfg
         os.makedirs(cfg.config_dir, exist_ok=True)
-        self.client = TelegramClient(os.path.join(cfg.config_dir, "telefin"), cfg.api_id, cfg.api_hash,
+        self.client = TelegramClient(os.path.join(cfg.config_dir, "downsort"), cfg.api_id, cfg.api_hash,
                                      connection_retries=None, retry_delay=5, request_retries=8,
                                      flood_sleep_threshold=120)
         self.jobs: dict[str, Job] = {}
@@ -184,7 +184,7 @@ class Bot(OrganizeMixin):
             return
         report = await self.setup_report()
         problems = [l for l in report.splitlines() if l.startswith("❌")]
-        lines = [f"🟢 <b>telefin v{__version__} is online</b>", f"🕒 {time.strftime('%d/%m/%Y %H:%M')}"]
+        lines = [f"🟢 <b>Downsort v{__version__} is online</b>", f"🕒 {time.strftime('%d/%m/%Y %H:%M')}"]
         lines.append("\n".join(problems) if problems else "✅ All checks passed (/setup for details)")
         if interrupted:
             lines.append("\n⚠️ <b>Interrupted by the restart</b>, please forward again:")
@@ -210,7 +210,7 @@ class Bot(OrganizeMixin):
         for d in {self.cfg.temp_dir, self.cfg.fallback_temp_dir} - {""}:
             try:
                 for n in os.listdir(d):
-                    if n.endswith((".part", ".telefin-copy")):
+                    if n.endswith((".part", ".downsort-copy")):
                         os.remove(os.path.join(d, n))
             except OSError:
                 pass
@@ -592,7 +592,7 @@ class Bot(OrganizeMixin):
                 if d != cfg.temp_dir:
                     job.warnings.append("The download disk is too full for this file, so it goes "
                                         "straight to the library disk.")
-                return os.path.join(d, f"telefin-{job.id}-{int(time.time())}.part")
+                return os.path.join(d, f"downsort-{job.id}-{int(time.time())}.part")
             tried.append(f"{ui.human(max(0, free - reserved))} free in {d}")
         raise RuntimeError(f"not enough disk space: {ui.human(need)} needed "
                            f"({ui.human(job.size)} + {cfg.min_free_gb} GB spare), " + "; ".join(tried))
@@ -1046,7 +1046,7 @@ class Bot(OrganizeMixin):
 
     async def setup_report(self) -> str:
         cfg = self.cfg
-        out = ["<b>🔧 telefin setup check</b>", ""]
+        out = ["<b>🔧 Downsort setup check</b>", ""]
         out.append(f"✅ Telegram: connected, {len(cfg.allowed_users)} allowed user(s)")
         for label, path in (("Movies", cfg.movies_dir), ("Series", cfg.series_dir), ("Download", cfg.temp_dir),
                             ("Overflow", cfg.fallback_temp_dir)):
@@ -1094,7 +1094,7 @@ def _move(src: str, dst: str, size: int = 0, min_free_gb: int = 0, progress=None
         free = shutil.disk_usage(os.path.dirname(dst)).free
         if free < size + min_free_gb * 1024 ** 3:
             raise LibraryFull(f"The library disk is full: {ui.human(size)} needed, {ui.human(free)} free.") from None
-        tmp = dst + ".telefin-copy"
+        tmp = dst + ".downsort-copy"
         done = 0
         try:
             with open(src, "rb") as fi, open(tmp, "wb") as fo:
