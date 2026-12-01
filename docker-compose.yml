@@ -1,0 +1,20 @@
+# telefin: forward a movie or episode to your Telegram bot, it lands in Jellyfin/Plex.
+#
+# 1. Change the two folders on the LEFT side of the volumes below to folders on your server.
+# 2. docker compose up -d
+# 3. Open http://<your-server>:8765 and follow the setup page. That's it.
+services:
+  telefin:
+    image: ghcr.io/avishai0258/telefin:latest
+    container_name: telefin
+    restart: unless-stopped
+    ports:
+      - "8765:8765"            # setup page
+    volumes:
+      - ./config:/config       # settings and Telegram session; keep it
+      - /path/to/media:/media  # the folder that holds your Movies and TV folders
+      - /path/to/ssd/downloads:/downloads   # unfinished downloads; best on an SSD so the
+                                            # library disk sleeps until a file is complete.
+                                            # No SSD? use the same disk as /media.
+    # Optional: settings can also come from a .env file (see .env.example) instead of the setup page.
+    # env_file: .env

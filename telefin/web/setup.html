@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>telefin setup</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#677084;--line:#e2e5eb;--accent:#2f6fde;--ok:#1b8a4c;--bad:#c4352b;--warn:#a96a00;--chip:#eef2fb}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d2129;--fg:#e8ebf1;--muted:#98a1b3;--line:#2e3440;--accent:#6f9bff;--ok:#4cc38a;--bad:#ff7a6e;--warn:#e0a63a;--chip:#252c3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{max-width:760px;margin:0 auto;padding:24px 16px 8px;display:flex;align-items:center;gap:12px}
+header h1{font-size:22px;margin:0;flex:1}
+header small{color:var(--muted);font-weight:400}
+main{max-width:760px;margin:0 auto;padding:0 16px 80px}
+.steps{display:flex;gap:6px;margin:8px 0 16px;flex-wrap:wrap}
+.steps button{flex:1;min-width:110px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;padding:8px;cursor:pointer;font:inherit;font-size:13px}
+.steps button.on{border-color:var(--accent);color:var(--fg);font-weight:600}
+.steps button.done::before{content:"✓ ";color:var(--ok)}
+section{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+section.on{display:block}
+h2{font-size:18px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 16px}
+.field{margin:16px 0}
+label{display:block;font-weight:600;margin-bottom:4px}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 0}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:wait}
+ol.how{margin:6px 0 0;padding-inline-start:20px;color:var(--muted);font-size:13.5px}
+ol.how b{color:var(--fg)}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+.msg{margin-top:6px;font-size:13.5px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--chip);border-radius:16px;padding:4px 10px;font-size:13px;cursor:pointer;border:1px solid transparent}
+.chip:hover{border-color:var(--accent)}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;margin-inline-start:6px;vertical-align:1px}
+.badge.SSD{background:#d9f3e5;color:#11663a}.badge.HDD{background:#fde9cf;color:#7a4b00}
+@media (prefers-color-scheme:dark){.badge.SSD{background:#173d2a;color:#7fe0aa}.badge.HDD{background:#43310f;color:#f2c06b}}
+.nav{display:flex;justify-content:space-between;margin-top:20px;gap:8px}
+.review{width:100%;border-collapse:collapse;font-size:14px}
+.review td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top;word-break:break-all}
+.review td:first-child{color:var(--muted);width:42%;word-break:normal}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);border-radius:12px;width:100%;max-width:560px;max-height:85vh;display:flex;flex-direction:column;border:1px solid var(--line)}
+.dlg .top{padding:14px 16px;border-bottom:1px solid var(--line)}
+.crumb{font-family:ui-monospace,Consolas,monospace;font-size:13px;word-break:break-all;direction:ltr;text-align:left}
+.dlg .list{overflow:auto;flex:1;padding:6px 0}
+.dlg .list div{padding:8px 16px;cursor:pointer;direction:ltr;text-align:left}
+.dlg .list div:hover{background:var(--chip)}
+.dlg .bottom{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dlg .bottom .info{flex:1;color:var(--muted);font-size:13px;min-width:160px}
+.done-box{text-align:center;padding:30px 10px}
+.done-box .big{font-size:44px}
+a{color:var(--accent)}
+code{background:var(--chip);border-radius:4px;padding:1px 5px;font-size:13px}
+input.ltr,.ltr{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<header>
+  <h1>telefin <small>setup</small> <small id="ver"></small></h1>
+</header>
+<main>
+  <div class="steps" id="steps"></div>
+
+  <!-- 1. TELEGRAM -->
+  <section data-step="telegram">
+    <h2>1. Telegram</h2>
+    <p class="lead">Three keys connect telefin to Telegram. Each takes about a minute.</p>
+
+    <div class="field">
+      <label>API ID &amp; API hash</label>
+      <ol class="how">
+        <li>Open <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a> and log in with your phone number (the code arrives in Telegram).</li>
+        <li>Click <b>API development tools</b>.</li>
+        <li>Fill <b>App title</b> and <b>Short name</b> with anything (e.g. <code>telefin</code>), platform <b>Other</b>, then <b>Create application</b>.</li>
+        <li>Copy <b>App api_id</b> and <b>App api_hash</b> here.</li>
+      </ol>
+      <div class="row" style="margin-top:8px">
+        <input id="TG_API_ID" class="ltr" placeholder="api_id (e.g. 1234567)" inputmode="numeric">
+        <input id="TG_API_HASH" class="ltr" placeholder="api_hash (32 characters)">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Bot token</label>
+      <ol class="how">
+        <li>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> and send <code>/newbot</code>.</li>
+        <li>Send a display name, then a username that ends in <code>bot</code> (e.g. <code>my_movies_bot</code>).</li>
+        <li>Copy the token it sends (looks like <code>123456789:AAE…</code>).</li>
+      </ol>
+      <div class="row" style="margin-top:8px">
+        <input id="TG_BOT_TOKEN" class="ltr" placeholder="123456789:AAE..." autocomplete="off">
+        <button class="btn" onclick="testTelegram(this)">Check</button>
+      </div>
+      <div class="msg" id="tgMsg"></div>
+    </div>
+
+    <div class="field">
+      <label>Who may use the bot</label>
+      <p class="hint">Send any message to your new bot in Telegram (for example <code>hi</code>), then press <b>Find me</b>. Add family members the same way.</p>
+      <div class="row" style="margin-top:8px">
+        <input id="ALLOWED_USERS" class="ltr" placeholder="123456789, 987654321">
+        <button class="btn ghost" onclick="findMe(this)">Find me</button>
+      </div>
+      <div class="chips" id="people"></div>
+      <div class="msg" id="meMsg"></div>
+    </div>
+  </section>
+
+  <!-- 2. FOLDERS -->
+  <section data-step="folders">
+    <h2>2. Folders</h2>
+    <p class="lead">Pick where things go. You only see the folders you gave the container in <code>docker-compose.yml</code>.</p>
+    <div id="folderFields"></div>
+    <div class="msg" id="diskMsg"></div>
+    <details>
+      <summary>File owner and time zone</summary>
+      <p class="hint">New files get this user/group id so you can edit them over the network. Filled in from the owner of your movies folder.</p>
+      <div class="row"><input id="PUID" class="ltr" placeholder="PUID"><input id="PGID" class="ltr" placeholder="PGID"><input id="TZ" class="ltr" placeholder="Asia/Jerusalem"></div>
+    </details>
+  </section>
+
+  <!-- 3. LIBRARY -->
+  <section data-step="library">
+    <h2>3. Names, Jellyfin, subtitles <small class="hint" style="font-weight:400">(optional, recommended)</small></h2>
+    <div class="field">
+      <label>TMDB API key</label>
+      <p class="hint">Gives exact titles and years. Free: create an account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>, then <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> → request a key (type "Personal"). Paste either the API Key or the Read Access Token.</p>
+      <div class="row"><input id="TMDB_API_KEY" class="ltr" autocomplete="off"><button class="btn ghost" onclick="testTmdb(this)">Check</button></div>
+      <div class="msg" id="tmdbMsg"></div>
+      <div class="row" style="margin-top:8px"><span style="white-space:nowrap" class="hint">Folder names in</span>
+        <select id="TMDB_LANGUAGE"><option value="en-US">English</option><option value="he-IL">Hebrew</option><option value="de-DE">German</option><option value="fr-FR">French</option><option value="es-ES">Spanish</option><option value="ru-RU">Russian</option><option value="ar-SA">Arabic</option></select></div>
+    </div>
+    <div class="field">
+      <label>Jellyfin</label>
+      <p class="hint">Refreshes the library after each download and fetches subtitles. Key: Jellyfin <b>Dashboard → API Keys → +</b>.</p>
+      <div class="row"><input id="JELLYFIN_URL" class="ltr" placeholder="http://192.168.1.10:8096"><input id="JELLYFIN_API_KEY" class="ltr" placeholder="API key" autocomplete="off">
+        <button class="btn ghost" onclick="testJellyfin(this)">Check</button></div>
+      <div class="msg" id="jfMsg"></div>
+      <details id="jfPaths"><summary>Folders as Jellyfin sees them</summary>
+        <p class="hint">Only when Jellyfin mounts the same folders under other names. Filled in by Check.</p>
+        <div class="row"><input id="JELLYFIN_MOVIES_DIR" class="ltr" placeholder="movies"><input id="JELLYFIN_SERIES_DIR" class="ltr" placeholder="series"></div>
+      </details>
+    </div>
+    <div class="field">
+      <label>Subtitle languages</label>
+      <input id="SUBTITLE_LANGUAGES" class="ltr" placeholder="eng,spa">
+      <p class="hint">In order of preference (eng, spa, fre, ger, heb, ara, rus…). Needs a subtitle plugin in Jellyfin, e.g. Open Subtitles. Empty = off.</p>
+    </div>
+  </section>
+
+  <!-- 4. DOWNLOADS -->
+  <section data-step="downloads">
+    <h2>4. Downloads</h2>
+    <p class="lead">These can also be changed later in Telegram with /settings.</p>
+    <div class="field"><label>Files at the same time</label>
+      <select id="MAX_PARALLEL"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div class="field"><label>Speed</label>
+      <select id="DOWNLOAD_MODE">
+        <option value="gentle">🐢 Gentle — 2 connections (recommended)</option>
+        <option value="normal">⚖️ Normal — 4</option>
+        <option value="fast">🏎 Fast — 6</option></select>
+      <p class="hint">Gentle rarely hits Telegram's limits. The 🚀 Boost button speeds up one file when you need it.</p></div>
+    <div class="field"><label>Ask for the name when a file is done</label>
+      <select id="NAME_PROMPT"><option value="always">Always</option><option value="unsure">Only when unsure</option><option value="never">Never</option></select></div>
+    <div class="field"><label>Tidy the library every night</label>
+      <select id="ORGANIZE_AUTO"><option value="false">Off</option><option value="true">On, at 04:00</option></select></div>
+  </section>
+
+  <!-- 5. SAVE -->
+  <section data-step="save">
+    <h2>5. Save</h2>
+    <div id="review"></div>
+    <div class="msg bad" id="saveErr"></div>
+    <div id="doneBox" class="done-box" style="display:none">
+      <div class="big">✅</div>
+      <h2>Saved. telefin is starting.</h2>
+      <p>In a few seconds it messages you in Telegram. Then forward it a movie.</p>
+      <p id="botLink"></p>
+      <p class="hint">This page closes now. To change settings later, send /setup to the bot.</p>
+    </div>
+  </section>
+
+  <div class="nav" id="nav">
+    <button class="btn ghost" id="back" onclick="go(-1)">Back</button>
+    <button class="btn" id="next" onclick="go(1)">Next</button>
+  </div>
+</main>
+
+<div class="dlg" id="dlg" onclick="if(event.target===this)closePicker()">
+  <div class="box">
+    <div class="top"><b id="dlgTitle"></b><div class="crumb" id="crumb"></div></div>
+    <div class="list" id="list"></div>
+    <div class="bottom">
+      <div class="info" id="dlgInfo"></div>
+      <button class="btn ghost" onclick="newFolder()">New folder</button>
+      <button class="btn" onclick="pick()">Use this folder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS = [["telegram","Telegram"],["folders","Folders"],["library","Library"],["downloads","Downloads"],["save","Save"]];
+const FOLDERS = [
+  ["MOVIES_DIR","Movies","Your movies library (what Jellyfin/Plex shows as Movies)."],
+  ["SERIES_DIR","TV shows","Your TV shows library."],
+  ["TEMP_DIR","Downloading (fast disk)","Files download here, then move to the library when complete. Pick a folder on an SSD/NVMe so the hard disks can sleep."],
+  ["OTHER_DIR","Other files","Documents, archives and anything that isn't a video."],
+];
+const TEXT_FIELDS = ["TG_API_ID","TG_API_HASH","TG_BOT_TOKEN","ALLOWED_USERS","PUID","PGID","TZ","TMDB_API_KEY","TMDB_LANGUAGE","JELLYFIN_URL","JELLYFIN_API_KEY","JELLYFIN_MOVIES_DIR","JELLYFIN_SERIES_DIR","SUBTITLE_LANGUAGES","MAX_PARALLEL","DOWNLOAD_MODE","NAME_PROMPT","ORGANIZE_AUTO"];
+const SECRETS = ["TG_API_HASH","TG_BOT_TOKEN","TMDB_API_KEY","JELLYFIN_API_KEY"];
+let S = null, cur = 0, done = new Set(), pickFor = null, pickPath = null, disks = {}, botName = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gb = n => n == null ? "" : (n / 1e9 >= 1000 ? (n / 1e12).toFixed(1) + " TB" : (n / 1e9).toFixed(0) + " GB");
+
+
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok && r.headers.get("content-type")?.indexOf("json") < 0) throw new Error(await r.text());
+  return r.json();
+}
+function val(id){ return ($(id)?.value || "").trim(); }
+function msg(id, cls, text){ const m = $(id); m.className = "msg " + cls; m.innerHTML = text; }
+function busy(b, on){ b.disabled = on; }
+
+function renderSteps(){
+  $("steps").innerHTML = STEPS.map((s,i)=>`<button class="${i===cur?"on":""} ${done.has(i)?"done":""}" onclick="show(${i})">${s[1]}</button>`).join("");
+}
+function show(i){
+  cur = i;
+  document.querySelectorAll("section").forEach((s,j)=>s.classList.toggle("on", j===i));
+  $("back").style.visibility = i ? "visible" : "hidden";
+  $("next").style.display = i === STEPS.length-1 ? "none" : "";
+  if(STEPS[i][0]==="save") review();
+  renderSteps(); window.scrollTo(0,0);
+}
+function go(d){ done.add(cur); show(Math.min(Math.max(cur+d,0), STEPS.length-1)); }
+
+function renderFolders(){
+  $("folderFields").innerHTML = FOLDERS.map(([k,en,hen])=>{
+    const d = disks[k];
+    const badge = d && d.kind ? `<span class="badge ${d.kind}">${d.kind}</span>` : "";
+    const free = d && d.free != null ? ` · ${gb(d.free)} ${"free"}` : "";
+    return `<div class="field"><label>${en}${badge}<span class="hint" style="font-weight:400">${free}</span></label>
+      <div class="row"><input id="${k}" class="ltr" value="${esc(S.values[k] || $(k)?.value || S.suggest[k] || "")}" onchange="inspect('${k}')">
+      <button class="btn ghost" onclick="openPicker('${k}')">${"Browse"}</button></div>
+      <p class="hint">${hen}</p></div>`;
+  }).join("");
+  diskAdvice();
+}
+async function inspect(k){
+  const p = val(k); if(!p) return;
+  const parent = p.replace(/\/[^/]*$/,"") || "/";
+  try{
+    const r = await api("/api/dirs?path=" + encodeURIComponent(p));   // a missing folder reports its parent's disk
+    disks[k] = r.info || {};
+  }catch(e){}
+  const v = {}; FOLDERS.forEach(([f])=>v[f]=val(f)); FOLDERS.forEach(([f])=>S.values[f]=v[f]);
+  renderFolders();
+  if(k==="MOVIES_DIR" && disks[k] && disks[k].uid != null && !val("PUID") && disks[k].uid !== 0){ $("PUID").value = disks[k].uid; $("PGID").value = disks[k].gid; }
+}
+function diskAdvice(){
+  const m = disks.MOVIES_DIR, d = disks.TEMP_DIR;
+  if(!m || !d || !m.disk) return msg("diskMsg","","");
+  if(d.disk === m.disk) msg("diskMsg","warn", "The download folder is on the same disk as the library, so that disk stays awake while files download. If you have an SSD, mount a folder from it as /downloads in docker-compose.yml and pick it here.");
+  else msg("diskMsg","ok", "✓ Downloads use a different disk from the library: the library disk only wakes up for the final copy.");
+}
+
+async function openPicker(k){
+  pickFor = k; const f = FOLDERS.find(x=>x[0]===k);
+  $("dlgTitle").textContent = f[1];
+  $("dlg").classList.add("on");
+  let start = val(k);
+  try{ await browse(start) }catch(e){ await browse(S.roots[0]?.path) }
+}
+async function browse(path){
+  let r = await api("/api/dirs?path=" + encodeURIComponent(path || ""));
+  if(r.missing) r = await api("/api/dirs?path=" + encodeURIComponent(r.parent));
+  if(r.error) r = await api("/api/dirs?path=" + encodeURIComponent(S.roots[0]?.path || ""));
+  if(r.error) throw new Error(r.error);
+  pickPath = r.path;
+  $("crumb").textContent = r.path;
+  const up = r.parent ? `<div onclick="browse('${esc(r.parent).replace(/'/g,"\\'")}')">⬆ ..</div>` : "";
+  const roots = !r.parent && S.roots.length > 1 ? S.roots.filter(x=>x.path!==r.path).map(x=>`<div onclick="browse('${esc(x.path)}')">💽 ${esc(x.path)} ${x.kind?`<span class="badge ${x.kind}">${x.kind}</span>`:""}</div>`).join("") : "";
+  $("list").innerHTML = up + roots + r.dirs.map(d=>`<div data-p="${esc(r.path.replace(/\/$/,"") + "/" + d)}">📁 ${esc(d)}</div>`).join("") ||
+    `<p class="hint" style="padding:0 16px">${"No sub-folders."}</p>`;
+  $("list").querySelectorAll("[data-p]").forEach(el=>el.onclick=()=>browse(el.dataset.p));
+  const i = r.info || {};
+  $("dlgInfo").innerHTML = `${i.kind?`<span class="badge ${i.kind}">${i.kind}</span> `:""}${gb(i.free)} ${"free of"} ${gb(i.total)}${i.writable===false?" · <b style='color:var(--bad)'>"+"read-only"+"</b>":""}`;
+}
+function closePicker(){ $("dlg").classList.remove("on"); }
+function pick(){ $(pickFor).value = pickPath; S.values[pickFor] = pickPath; closePicker(); inspect(pickFor); }
+async function newFolder(){
+  const name = prompt("Folder name"); if(!name) return;
+  const r = await api("/api/mkdir", {parent: pickPath, name});
+  if(r.error) alert(r.error); else browse(r.path);
+}
+
+async function testTelegram(b){
+  busy(b,true); msg("tgMsg","","Checking… (up to 30 seconds)");
+  try{
+    const r = await api("/api/test/telegram", {TG_API_ID: val("TG_API_ID"), TG_API_HASH: val("TG_API_HASH"), TG_BOT_TOKEN: val("TG_BOT_TOKEN")});
+    if(r.bot){ botName = r.bot; }
+    if(!r.bot) msg("tgMsg","bad", esc(r.error));
+    else if(r.api === "ok") msg("tgMsg","ok", `✓ ${"Bot"} <b>@${esc(r.bot)}</b> · ${"api_id and api_hash work"}. <a href="https://t.me/${esc(r.bot)}" target="_blank" rel="noopener">${"Open the bot in Telegram"}</a>`);
+    else if(r.api === "skipped") msg("tgMsg","warn", `✓ ${"Bot"} <b>@${esc(r.bot)}</b>. ${"Fill in api_id and api_hash too, then check again."}`);
+    else msg("tgMsg","bad", `✓ @${esc(r.bot)} · ✗ ${esc(r.api)}`);
+  }catch(e){ msg("tgMsg","bad",esc(e.message)) }
+  busy(b,false);
+}
+async function findMe(b){
+  busy(b,true);
+  try{
+    const r = await api("/api/find-me", {TG_BOT_TOKEN: val("TG_BOT_TOKEN")});
+    if(!r.ok) msg("meMsg","bad", esc(r.error) + (S.first_run ? "" : " · " + "(the bot is running, so type the ids instead)"));
+    else if(!r.users.length) msg("meMsg","warn", "Nobody has messaged the bot yet. Send it any message in Telegram, then press Find me again.");
+    else { msg("meMsg","","Tap a name to add it:");
+      $("people").innerHTML = r.users.map(u=>`<span class="chip" onclick="addUser(${u.id})">＋ ${esc(u.name)}${u.username?" (@"+esc(u.username)+")":""} · ${u.id}</span>`).join(""); }
+  }catch(e){ msg("meMsg","bad",esc(e.message)) }
+  busy(b,false);
+}
+function addUser(id){ const ids = val("ALLOWED_USERS").split(/[\s,]+/).filter(Boolean); if(!ids.includes(String(id))) ids.push(id); $("ALLOWED_USERS").value = ids.join(","); }
+async function testTmdb(b){
+  busy(b,true);
+  const r = await api("/api/test/tmdb", {TMDB_API_KEY: val("TMDB_API_KEY")}).catch(e=>({error:e.message}));
+  r.ok ? msg("tmdbMsg","ok","✓ " + "TMDB works") : msg("tmdbMsg","bad", esc(r.error));
+  busy(b,false);
+}
+async function testJellyfin(b){
+  busy(b,true);
+  const r = await api("/api/test/jellyfin", {JELLYFIN_URL: val("JELLYFIN_URL"), JELLYFIN_API_KEY: val("JELLYFIN_API_KEY")}).catch(e=>({error:e.message}));
+  if(!r.ok){ msg("jfMsg","bad",esc(r.error)); busy(b,false); return; }
+  let note = "";
+  const base = p => p.replace(/\/+$/,"").split("/").pop().toLowerCase();
+  for(const [k, jk, type] of [["MOVIES_DIR","JELLYFIN_MOVIES_DIR"],["SERIES_DIR","JELLYFIN_SERIES_DIR"]]){
+    const mine = val(k); if(!mine) continue;
+    const paths = r.libraries.flatMap(l=>l.paths.map(p=>({p, type:l.type})));
+    const hit = paths.find(x=>x.p.replace(/\/+$/,"")===mine.replace(/\/+$/,"")) || paths.find(x=>base(x.p)===base(mine) && (!x.type || x.type===type));
+    if(hit){ $(jk).value = hit.p === mine ? "" : hit.p; if(hit.p !== mine){ note += `<br>${esc(mine)} → ${esc(hit.p)}`; $("jfPaths").open = true; } }
+  }
+  msg("jfMsg","ok", `✓ ${esc(r.name||"Jellyfin")} ${esc(r.version||"")} · ${r.libraries.length} ${"libraries"}${note ? "<br>"+"Path mapping found:"+note : ""}`);
+  busy(b,false);
+}
+
+function collect(){
+  const v = {};
+  TEXT_FIELDS.forEach(k=>v[k]=val(k));
+  FOLDERS.forEach(([k])=>v[k]=val(k));
+  if(v.ORGANIZE_AUTO==="true") v.ORGANIZE_TIME = "04:00";
+  v.SUBTITLE_SYNC = "true";
+  return v;
+}
+function review(){
+  const v = collect();
+  const rows = [
+    ["Telegram bot", botName ? "@"+botName : (v.TG_BOT_TOKEN || S.values.TG_BOT_TOKEN.set ? "✓" : "✗")],
+    ["api_id", v.TG_API_ID || "✗"], ["api_hash", v.TG_API_HASH || S.values.TG_API_HASH.set ? "✓" : "✗"],
+    ["Allowed users", v.ALLOWED_USERS || "✗"],
+    ...FOLDERS.map(([k,en])=>[en, v[k] + (disks[k]?.kind ? ` (${disks[k].kind})` : "")]),
+    ["TMDB", v.TMDB_API_KEY || S.values.TMDB_API_KEY.set ? "✓" : "not set"],
+    ["Jellyfin", v.JELLYFIN_URL || "not set"],
+    ["Subtitles", v.SUBTITLE_LANGUAGES || "off"],
+    ["Downloads", `${v.MAX_PARALLEL} · ${v.DOWNLOAD_MODE} · ${"name"}: ${v.NAME_PROMPT}`],
+  ];
+  $("review").innerHTML = `<table class="review">${rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="ltr">${esc(r[1])}</td></tr>`).join("")}</table>
+    <div class="nav"><span></span><button class="btn" id="saveBtn" onclick="save(this)">${"Save and start"}</button></div>`;
+}
+async function save(b){
+  busy(b,true); $("saveErr").innerHTML = "";
+  const r = await api("/api/save", collect()).catch(e=>({errors:[e.message]}));
+  busy(b,false);
+  if(!r.ok){ $("saveErr").innerHTML = "<p>"+"Please fix:"+"</p><ul>"+r.errors.map(e=>`<li>${esc(e)}</li>`).join("")+"</ul>"; return; }
+  $("review").style.display = "none"; $("doneBox").style.display = ""; $("nav").style.display = "none";
+  if(botName) $("botLink").innerHTML = `<a class="btn" href="https://t.me/${esc(botName)}" target="_blank" rel="noopener">${"Open"} @${esc(botName)}</a>`;
+  done.add(cur); renderSteps();
+}
+
+(async function init(){
+  try{ S = await api("/api/state"); }catch(e){ document.querySelector("main").innerHTML = `<section class="on"><p>${esc(e.message)}</p></section>`; return; }
+  $("ver").textContent = "v" + S.version;
+  for(const k of TEXT_FIELDS){
+    const el = $(k); if(!el) continue;
+    const v = S.values[k];
+    if(SECRETS.includes(k)){ if(v && v.set) el.placeholder = "saved — leave empty to keep it"; }
+    else if(v) el.value = v;
+  }
+  if(!$("TZ").value) $("TZ").value = S.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  if(!$("SUBTITLE_LANGUAGES").value && !S.values.TG_API_ID) $("SUBTITLE_LANGUAGES").value = "eng";
+  if(S.values.ORGANIZE_AUTO) $("ORGANIZE_AUTO").value = S.values.ORGANIZE_AUTO.toLowerCase() === "true" ? "true" : "false";
+  renderFolders();
+  for(const [k] of FOLDERS) inspect(k);
+  show(0);
+})();
+</script>
+</body>
+</html>
