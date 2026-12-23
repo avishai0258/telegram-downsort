@@ -33,6 +33,9 @@ Series/House of the Dragon/Season 02/House of the Dragon S02E03.mkv
   one file on disk that continues where it stopped: no piles of retry files, nothing filling the disk.
 - **Pick the name when it finishes**: TMDB's title, the text of the message that carried the file, or the original
   file name. No answer within 10 minutes means the best one is used. Can be set to ask only when unsure, or never.
+- **No duplicates**: forward a movie or episode you already have and the bot compares it with your copy
+  (resolution, bitrate, BluRay/WEB-DL/CAM). Better: it downloads and replaces the old one. Not better: it tells
+  you and skips it, with buttons to download anyway.
 - **SSD first, library disk last**: downloads go to a fast disk and are copied to the library when complete,
   so the hard disk can sleep. A file only starts when it fits completely; one too big for the SSD downloads
   straight to the library disk instead.
@@ -150,12 +153,15 @@ The setup page writes these to `config/downsort.env`. They can also be set as en
 | `DOWNLOAD_MODE` | `gentle` | `gentle` / `normal` / `fast`: connections per file (also in `/settings`) |
 | `NAME_PROMPT` | `always` | Ask for the name when done: `always` / `unsure` / `never` (also in `/settings`) |
 | `NAME_TIMEOUT` | `10` | Minutes to wait for that answer |
+| `DUPLICATE_CHECK` | `true` | Skip what the library already has at least as good; replace it when the new copy is better |
 | `MAX_RETRIES` | `5` | Retries after a timeout |
 | `SERIES_FOLDER_YEAR` | `false` | New series folders as `Show (Year)` |
 | `NOTIFY_STARTUP` | `true` | Message when the bot starts |
 | `ORGANIZE_AUTO` | `false` | Tidy the library every night (sure matches only) |
 | `ORGANIZE_TIME` | `04:00` | When the nightly tidy runs |
 | `UPDATE_CHECK` | `true` | Announce new releases (GitHub, twice a day) |
+| `WATCHTOWER_TOKEN` | — | Enables ⬆️ Update now through Watchtower (see Automatic updates) |
+| `WATCHTOWER_URL` | `http://watchtower:8080` | Where Watchtower listens |
 | `SETUP_PORT` | `8765` | Port of the setup page inside the container |
 
 ## Bot commands
@@ -168,12 +174,23 @@ The setup page writes these to `config/downsort.env`. They can also be set as en
 | `/organize` | Check the existing library and tidy it (plan first, then Apply / Review) |
 | `/undo_organize` | Reverse the last tidy |
 | `/setup` | Configuration check, and a link to the settings page |
+| `/update` | Update to the latest version (with automatic updates set up) |
 | `/cancel` | Cancel all active downloads |
 | `/help` | Usage |
 
 ## Updating
 
-The bot tells you when a new version is out. To update:
+The bot tells you when a new version is out. With **automatic updates** set up, tap **⬆️ Update now** in that
+message (or send `/update`): the bot updates itself and tells you when it is back.
+
+### Automatic updates (optional)
+
+Uncomment the `watchtower` block at the end of [`docker-compose.yml`](docker-compose.yml), pick a long random
+token, and give the same token to Downsort as `WATCHTOWER_TOKEN` (setup page or `.env`). Watchtower only
+updates containers with the `com.centurylinklabs.watchtower.enable=true` label, so your other containers are
+left alone. It needs the Docker socket, which is why it is a separate, optional container.
+
+### By hand
 
 ```sh
 docker compose pull && docker compose up -d

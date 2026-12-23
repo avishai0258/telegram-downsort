@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import aiohttp
 from telethon import Button, TelegramClient, errors, events, functions, types
 
-from . import __version__, naming, subs, ui, updates
+from . import __version__, naming, quality, subs, ui, updates
 from .config import Config
 from .jellyfin import Jellyfin, JellyfinError
 from .metadata import Lookup, Match
@@ -66,6 +66,10 @@ class Job:
     name_future: asyncio.Future | None = None
     name_deadline: float = 0.0
     move_done: int = 0               # bytes copied to the library disk so far
+    replace: str = ""                # library file this download replaces (it is better)
+    replaced: str = ""               # label of the copy that was replaced, for the summary
+    dup_old: str = ""                # the copy already in the library (duplicate check)
+    dup_text: str = ""               # why the download was skipped
 
     # --- naming -----------------------------------------------------------------
     @property
@@ -152,10 +156,10 @@ class Bot(OrganizeMixin):
             await self.http.close()
 
     # ------------------------------------------------------------------ notices
-    async def _broadcast(self, text: str) -> None:
+    async def _broadcast(self, text: str, buttons=None) -> None:
         for uid in self.cfg.allowed_users:
             try:
-                await self.client.send_message(uid, text, parse_mode="html", link_preview=False)
+                await self.client.send_message(uid, text, parse_mode="html", link_preview=False, buttons=buttons)
             except Exception as e:  # noqa: BLE001 - e.g. the user never pressed Start
                 log.warning("cannot notify %s: %s", uid, e)
 
@@ -173,9 +177,43 @@ class Bot(OrganizeMixin):
             return ""
         self.state.set("announced_version", rel["version"])
         link = f' · <a href="{rel["url"]}">release notes</a>' if rel["url"] else ""
-        return (f"🆕 <b>Update available: v{ui.esc(rel['version'])}</b> (you run v{__version__}){link}\n"
-                "Update: <code>docker compose pull &amp;&amp; docker compose up -d</code>, "
-                "or Redeploy with \"pull the latest image\" on your NAS.")
+        head = f"🆕 <b>Update available: v{ui.esc(rel['version'])}</b> (you run v{__version__}){link}\n"
+        if self.cfg.can_self_update:
+            return head + "Tap ⬆️ <b>Update now</b> (about a minute), or send /update later."
+        return head + ("Update: <code>docker compose pull &amp;&amp; docker compose up -d</code>, "
+                       "or Redeploy with \"pull the latest image\" on your NAS.")
+
+    def _update_buttons(self):
+        return [[Button.inline("⬆️ Update now", b"up:go")]] if self.cfg.can_self_update else None
+
+    async def self_update(self, event, force: bool = False) -> None:
+        """Ask Watchtower to pull the new image and recreate this container."""
+        if not self.cfg.can_self_update:
+            await event.respond("Automatic updates are not set up. See \"Automatic updates\" in the README, "
+                                "or update with <code>docker compose pull &amp;&amp; docker compose up -d</code>.",
+                                parse_mode="html")
+            return
+        busy = [j for j in self.jobs.values() if j.state in ("downloading", "moving")]
+        if busy and not force:
+            await event.respond(f"⚠️ {len(busy)} download(s) in progress would be cut off.",
+                                buttons=[[Button.inline("⬆️ Update anyway", b"up:force")]])
+            return
+        self.state.set("updating_from", __version__)
+        await event.respond("⬆️ Updating… I'll message you when I'm back (about a minute).")
+        try:
+            async with self.http.post(f"{self.cfg.watchtower_url}/v1/update",
+                                      headers={"Authorization": f"Bearer {self.cfg.watchtower_token}"},
+                                      timeout=aiohttp.ClientTimeout(total=600)) as r:
+                status = r.status
+        except Exception as e:  # noqa: BLE001 - normally we are stopped before the answer comes
+            status = None
+            log.info("update request ended: %s", e)
+        if status is not None and status >= 400:
+            self.state.set("updating_from", None)
+            await event.respond(f"❌ Watchtower refused the update (HTTP {status}): check WATCHTOWER_TOKEN.")
+        elif status is not None:
+            self.state.set("updating_from", None)
+            await event.respond("✅ No newer image was found: you already run the latest version.")
 
     async def notify_startup(self) -> None:
         interrupted = self.state.get("active") or []
@@ -185,6 +223,11 @@ class Bot(OrganizeMixin):
         report = await self.setup_report()
         problems = [l for l in report.splitlines() if l.startswith("❌")]
         lines = [f"🟢 <b>Downsort v{__version__} is online</b>", f"🕒 {time.strftime('%d/%m/%Y %H:%M')}"]
+        before = self.state.get("updating_from")
+        if before:
+            self.state.set("updating_from", None)
+            lines.append(f"⬆️ Updated from v{ui.esc(before)}" if before != __version__
+                         else "⬆️ Restarted, the version did not change")
         lines.append("\n".join(problems) if problems else "✅ All checks passed (/setup for details)")
         if interrupted:
             lines.append("\n⚠️ <b>Interrupted by the restart</b>, please forward again:")
@@ -193,6 +236,8 @@ class Bot(OrganizeMixin):
             note = await self._check_update()
             if note:
                 lines.append("\n" + note)
+                await self._broadcast("\n".join(lines), self._update_buttons())
+                return
         await self._broadcast("\n".join(lines))
 
     async def update_loop(self) -> None:
@@ -201,7 +246,7 @@ class Bot(OrganizeMixin):
             try:
                 note = await self._check_update()
                 if note:
-                    await self._broadcast(note)
+                    await self._broadcast(note, self._update_buttons())
             except Exception as e:  # noqa: BLE001
                 log.debug("update loop: %s", e)
 
@@ -220,7 +265,8 @@ class Bot(OrganizeMixin):
                 ("resume", "Resume all downloads"), ("cancel", "Cancel all active downloads"),
                 ("settings", "Downloads at once, speed, naming"),
                 ("organize", "Tidy the movie and series folders"), ("undo_organize", "Undo the last tidy"),
-                ("setup", "Check the configuration"), ("help", "How to use the bot")]
+                ("setup", "Check the configuration"), ("update", "Update to the latest version"),
+                ("help", "How to use the bot")]
         commands = [types.BotCommand(c, d) for c, d in cmds]
         # Set every scope a previous bot on this token may have left behind (a narrower scope
         # wins over the default one in the Telegram menu), then each allowed user's chat.
@@ -292,6 +338,12 @@ class Bot(OrganizeMixin):
             self.reschedule()
             self.refresh_all()
             await event.reply("▶️ Resuming all downloads.")
+        elif cmd == "update":
+            rel = await updates.latest_release(self.http)
+            if rel and not updates.is_newer(rel["version"]) and "force" not in event.raw_text:
+                await event.reply(f"✅ You run the latest version (v{__version__}).")
+            else:
+                await self.self_update(event)
         elif cmd == "settings":
             await event.reply(self.settings_text(), parse_mode="html", buttons=self.settings_buttons())
         else:
@@ -374,6 +426,10 @@ class Bot(OrganizeMixin):
         if data.startswith("st:"):
             await self.on_settings_button(event, data)
             return
+        if data in ("up:go", "up:force"):
+            await event.answer()
+            await self.self_update(event, force=data == "up:force")
+            return
         if data == "web:open":
             await self.open_setup_page(event)
             return
@@ -407,6 +463,17 @@ class Bot(OrganizeMixin):
                     await event.answer("⚡ Only this one runs now, at full speed.")
             self.reschedule()
             self.refresh_all()
+        elif action in ("dr", "dk"):
+            if job.state != "skipped":
+                await event.answer("Already started.")
+                return
+            job.replace = job.dup_old if action == "dr" and os.path.exists(job.dup_old) else ""
+            job.state = "queued"
+            job.warnings = [("♻️ Replaces the copy you have when done." if job.replace
+                             else "📚 Kept next to the copy you have as a second version.")]
+            await event.answer("Downloading…")
+            await self.update(job, force=True)
+            job.task = asyncio.create_task(self.process(job))
         elif action in ("nt", "nc", "nf"):
             if job.name_future and not job.name_future.done():
                 job.name_future.set_result(action[1])
@@ -417,6 +484,8 @@ class Bot(OrganizeMixin):
             job.kind, job.kind_forced = action, True
             await event.answer("Switched to " + ("movie" if action == "movie" else "series") + ".")
             await self.identify(job)
+            if job.state in ("queued", "downloading", "naming"):
+                await self.check_duplicate(job, started=True)
             if job.state == "done":
                 await self.relocate(job)
             await self.update(job, force=True)
@@ -445,13 +514,75 @@ class Bot(OrganizeMixin):
         self._save_active()
         job.status_msg = await event.reply("🔎 Identifying…")
         await self.identify(job)
+        if await self.check_duplicate(job):
+            await self.update(job, force=True)       # already have it at least as good: not downloaded
+            return
         await self.update(job, force=True)
         job.task = asyncio.create_task(self.process(job))
+
+    # ------------------------------------------------------------------ duplicates
+    def find_existing(self, job: Job) -> str:
+        """The copy of this movie/episode already in the library ('' when there is none)."""
+        if not self.cfg.duplicate_check or job.kind == "other" or not job.is_video or not job.parsed:
+            return ""
+        p = job.parsed
+        if job.kind == "movie":
+            folder = os.path.join(self.cfg.movies_dir, os.path.dirname(naming.movie_relpath(job.title, job.year, job.ext)))
+            want = None
+        else:
+            if p.episode is None:
+                return ""
+            rel = naming.episode_relpath(job.title, p.season or 1, p.episode, job.ext, p.episode_end,
+                                         self._series_folder(job.title, job.match.year if job.match else None))
+            folder = os.path.dirname(os.path.join(self.cfg.series_dir, rel))
+            want = f"s{(p.season or 1):02d}e{p.episode:02d}"
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            return ""
+        found = []
+        for n in names:
+            low = n.lower()
+            if os.path.splitext(low)[1] not in quality.VIDEO_EXT or low.endswith((".part", ".downsort-old")):
+                continue
+            if want and want not in low:
+                continue
+            if job.kind == "movie" and ("dub" in low) != bool(p.dubbed):
+                continue          # a dubbed copy next to the original is a second version, not a duplicate
+            found.append(os.path.join(folder, n))
+        return max(found, key=lambda f: quality._size(f), default="")
+
+    async def check_duplicate(self, job: Job, started: bool = False) -> bool:
+        """Compare with the library copy. True = do not download (what we have is as good or better)."""
+        old = self.find_existing(job)
+        if not old:
+            return False
+        newq = quality.from_telegram(job.message, job.size, job.filename, job.caption)
+        oldq = await asyncio.to_thread(quality.probe, old)
+        verdict, why = quality.compare(newq, oldq)
+        job.dup_old = old
+        if verdict == "better":
+            job.replace = old
+            job.warnings.append(f"♻️ You already have it ({oldq.label()}). This one is better ({why}), "
+                                "so it replaces that copy when done.")
+            return False
+        if started:               # renamed while downloading: keep going, it becomes a second version
+            job.warnings.append(f"📚 You already have it ({oldq.label()}), {why}: this one is kept as a "
+                                "second version.")
+            return False
+        job.state = "skipped"
+        job.dup_text = (f"📚 <b>Already in your library</b>\n"
+                        f"<code>{ui.esc(self._location(old))}</code>\n"
+                        f"You have: {oldq.label()}\nYou sent: {newq.label()}\n\n"
+                        f"Not downloaded: {why}.")
+        log.info("skipped %s: library copy %s is as good (%s)", job.filename, old, why)
+        return True
 
     async def identify(self, job: Job) -> None:
         if not job.is_video:
             job.kind = "other"
             return
+        job.replace = ""
         text = job.rename_text or job.caption
         job.parsed = naming.parse(text, "" if job.rename_text else job.filename)
         if not job.kind_forced:
@@ -499,11 +630,18 @@ class Bot(OrganizeMixin):
             await self.choose_name(job)
             job.state = "moving"
             await self.update(job, force=True)
-            job.dest = self.destination(job)
+            if job.replace and (not os.path.exists(job.replace) or os.path.dirname(
+                    self.destination(job, avoid=job.replace)) != os.path.dirname(job.replace)):
+                job.replace = ""                   # renamed to something else: nothing to replace
+            job.dest = self.destination(job, avoid=job.replace)
             ticker = asyncio.create_task(self._ticker(job))
             try:
-                await asyncio.to_thread(_move, job.temp, job.dest, job.size, cfg.min_free_gb,
-                                        lambda n: setattr(job, "move_done", n))
+                if job.replace:
+                    job.replaced = await asyncio.to_thread(_replace, job.temp, job.dest, job.replace, job.size,
+                                                           cfg.min_free_gb, lambda n: setattr(job, "move_done", n))
+                else:
+                    await asyncio.to_thread(_move, job.temp, job.dest, job.size, cfg.min_free_gb,
+                                            lambda n: setattr(job, "move_done", n))
             finally:
                 ticker.cancel()
             job.state = "done"
@@ -908,6 +1046,8 @@ class Bot(OrganizeMixin):
                       f"⏱ Took: {ui.duration(job.took)}",
                       f"⚡ Avg speed: {ui.human(avg)}/s",
                       f"📁 Saved to: <code>{ui.esc(self._location(job.dest))}</code>"]
+            if job.replaced:
+                lines.append(f"♻️ Replaced your earlier copy ({job.replaced})")
             if job.jelly_line:
                 lines.append(f"🍿 Jellyfin: {job.jelly_line}")
             if job.subs_line:
@@ -917,6 +1057,8 @@ class Bot(OrganizeMixin):
                       "Forward the file again to retry."]
         elif job.state == "cancelled":
             lines.append("\n✖ Cancelled")
+        elif job.state == "skipped":
+            lines += ["", job.dup_text]
         if job.warnings and job.state in ("queued", "downloading", "done"):
             lines.append("")
             lines += [f"ℹ️ {w}" for w in job.warnings]
@@ -950,6 +1092,9 @@ class Bot(OrganizeMixin):
         if job.state in ("failed", "cancelled", "moving") or \
                 (job.kind == "other" and job.state not in ("queued", "downloading")):
             return None
+        if job.state == "skipped":
+            return [[Button.inline("♻️ Download and replace", f"dr:{job.id}")],
+                    [Button.inline("📚 Download, keep both", f"dk:{job.id}")]]
         if job.state == "naming":
             labels = {"t": "🎬", "c": "💬", "f": "📄"}
             rows = [[Button.inline(f"{labels[k]} {n}"[:60], f"n{k}:{job.id}")] for k, n in self.name_options(job)]
@@ -999,6 +1144,8 @@ class Bot(OrganizeMixin):
         job.kind_forced = False
         job.keep_filename = False
         await self.identify(job)
+        if job.state in ("queued", "downloading", "naming"):
+            await self.check_duplicate(job, started=True)
         if job.name_future and not job.name_future.done():
             job.name_future.set_result("typed")     # answers the "which name?" question
         if job.state == "done":
@@ -1127,6 +1274,25 @@ def _rm(path: str) -> None:
             os.remove(path)
         except OSError:
             pass
+
+
+def _replace(src: str, dst: str, old: str, size: int = 0, min_free_gb: int = 0, progress=None) -> str:
+    """Move the new download into the library in place of `old`, then delete `old` and its subtitles.
+    If anything fails, the old copy is put back. Returns a label of what was replaced."""
+    label = quality.probe(old).label()
+    extras = quality.sidecars(old)
+    parked = old + ".downsort-old"
+    os.replace(old, parked)                 # same folder: instant, frees the name
+    try:
+        _move(src, dst, size, min_free_gb, progress)
+    except BaseException:
+        os.replace(parked, old)
+        raise
+    _rm(parked)
+    for f in extras:
+        if os.path.abspath(f) != os.path.abspath(dst):
+            _rm(f)
+    return label
 
 
 def _unique(path: str, avoid: str = "") -> str:

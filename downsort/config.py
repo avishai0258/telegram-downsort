@@ -112,6 +112,9 @@ class Config:
     fallback_temp_dir: str = ""        # used when TEMP_DIR (e.g. an SSD) is too full for a file
     min_free_gb: int = 2               # always leave this much free on the download disks
     max_retries: int = 5
+    watchtower_url: str = ""          # e.g. http://watchtower:8080: enables ⬆️ Update now
+    watchtower_token: str = ""
+    duplicate_check: bool = True       # skip a movie/episode the library already has at least as good
     series_folder_year: bool = False
     notify_startup: bool = True
     update_check: bool = True
@@ -120,6 +123,10 @@ class Config:
     puid: int | None = None
     pgid: int | None = None
     tz: str = ""
+
+    @property
+    def can_self_update(self) -> bool:
+        return bool(self.watchtower_url and self.watchtower_token)
 
     @property
     def jellyfin_enabled(self) -> bool:
@@ -235,6 +242,9 @@ def load(extra: dict[str, str] | None = None) -> Config:
                                os.path.join(os.path.dirname(movies_dir.rstrip("/")) or "/", ".downsort-incomplete")),
         min_free_gb=_int("MIN_FREE_GB", 2, 0, 1000),
         max_retries=_int("MAX_RETRIES", 5, 0, 50),
+        duplicate_check=_bool("DUPLICATE_CHECK", True),
+        watchtower_token=_env("WATCHTOWER_TOKEN"),
+        watchtower_url=_env("WATCHTOWER_URL", "http://watchtower:8080" if _env("WATCHTOWER_TOKEN") else "").rstrip("/"),
         series_folder_year=_bool("SERIES_FOLDER_YEAR", False),
         notify_startup=_bool("NOTIFY_STARTUP", True),
         update_check=_bool("UPDATE_CHECK", True),

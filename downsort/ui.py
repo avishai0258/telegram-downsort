@@ -56,6 +56,7 @@ HELP = (
     "/status: what is downloading now\n"
     "/pause · /resume: pause or continue every download\n"
     "/settings: downloads at once, speed, naming\n"
+    "/update: update to the latest version\n"
     "/organize: tidy the existing movie and series folders (shows the plan first)\n"
     "/undo_organize: put the last tidy back\n"
     "/setup: check the configuration (folders, TMDB, Jellyfin)\n"

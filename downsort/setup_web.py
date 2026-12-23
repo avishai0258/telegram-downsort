@@ -20,15 +20,15 @@ from . import __version__, config
 log = logging.getLogger("downsort.setup")
 
 PAGE = os.path.join(os.path.dirname(__file__), "web", "setup.html")
-SECRETS = ("TG_API_HASH", "TG_BOT_TOKEN", "TMDB_API_KEY", "JELLYFIN_API_KEY")
+SECRETS = ("TG_API_HASH", "TG_BOT_TOKEN", "TMDB_API_KEY", "JELLYFIN_API_KEY", "WATCHTOWER_TOKEN")
 FIELDS = (
     "TG_API_ID", "TG_API_HASH", "TG_BOT_TOKEN", "ALLOWED_USERS",
     "MOVIES_DIR", "SERIES_DIR", "TEMP_DIR", "OTHER_DIR", "FALLBACK_TEMP_DIR",
     "PUID", "PGID", "TZ",
     "TMDB_API_KEY", "TMDB_LANGUAGE", "JELLYFIN_URL", "JELLYFIN_API_KEY",
     "JELLYFIN_MOVIES_DIR", "JELLYFIN_SERIES_DIR", "SUBTITLE_LANGUAGES", "SUBTITLE_SYNC",
-    "MAX_PARALLEL", "DOWNLOAD_MODE", "NAME_PROMPT", "NAME_TIMEOUT", "MIN_FREE_GB",
-    "NOTIFY_STARTUP", "UPDATE_CHECK", "ORGANIZE_AUTO", "ORGANIZE_TIME",
+    "MAX_PARALLEL", "DOWNLOAD_MODE", "NAME_PROMPT", "DUPLICATE_CHECK", "NAME_TIMEOUT", "MIN_FREE_GB",
+    "NOTIFY_STARTUP", "UPDATE_CHECK", "WATCHTOWER_URL", "WATCHTOWER_TOKEN", "ORGANIZE_AUTO", "ORGANIZE_TIME",
 )
 SYSTEM = ("/proc", "/sys", "/dev", "/etc", "/run", "/tmp", "/app", "/usr", "/var", "/bin", "/sbin", "/lib",
           "/opt", "/root", "/home", "/boot", "/srv")

@@ -172,6 +172,9 @@ input.ltr,.ltr{direction:ltr;text-align:left}
       <p class="hint">Gentle rarely hits Telegram's limits. The 🚀 Boost button speeds up one file when you need it.</p></div>
     <div class="field"><label>Ask for the name when a file is done</label>
       <select id="NAME_PROMPT"><option value="always">Always</option><option value="unsure">Only when unsure</option><option value="never">Never</option></select></div>
+    <div class="field"><label>Already in the library</label>
+      <select id="DUPLICATE_CHECK"><option value="true">Download only if the new copy is better (it replaces the old one)</option><option value="false">Always download (keep both)</option></select>
+      <p class="hint">Compares resolution, bitrate and source (BluRay, WEB-DL, CAM…) with the copy you have.</p></div>
     <div class="field"><label>Tidy the library every night</label>
       <select id="ORGANIZE_AUTO"><option value="false">Off</option><option value="true">On, at 04:00</option></select></div>
   </section>
@@ -216,7 +219,7 @@ const FOLDERS = [
   ["TEMP_DIR","Downloading (fast disk)","Files download here, then move to the library when complete. Pick a folder on an SSD/NVMe so the hard disks can sleep."],
   ["OTHER_DIR","Other files","Documents, archives and anything that isn't a video."],
 ];
-const TEXT_FIELDS = ["TG_API_ID","TG_API_HASH","TG_BOT_TOKEN","ALLOWED_USERS","PUID","PGID","TZ","TMDB_API_KEY","TMDB_LANGUAGE","JELLYFIN_URL","JELLYFIN_API_KEY","JELLYFIN_MOVIES_DIR","JELLYFIN_SERIES_DIR","SUBTITLE_LANGUAGES","MAX_PARALLEL","DOWNLOAD_MODE","NAME_PROMPT","ORGANIZE_AUTO"];
+const TEXT_FIELDS = ["TG_API_ID","TG_API_HASH","TG_BOT_TOKEN","ALLOWED_USERS","PUID","PGID","TZ","TMDB_API_KEY","TMDB_LANGUAGE","JELLYFIN_URL","JELLYFIN_API_KEY","JELLYFIN_MOVIES_DIR","JELLYFIN_SERIES_DIR","SUBTITLE_LANGUAGES","MAX_PARALLEL","DOWNLOAD_MODE","NAME_PROMPT","DUPLICATE_CHECK","ORGANIZE_AUTO"];
 const SECRETS = ["TG_API_HASH","TG_BOT_TOKEN","TMDB_API_KEY","JELLYFIN_API_KEY"];
 let S = null, cur = 0, done = new Set(), pickFor = null, pickPath = null, disks = {}, botName = "";
 const $ = id => document.getElementById(id);
@@ -396,6 +399,7 @@ async function save(b){
   }
   if(!$("TZ").value) $("TZ").value = S.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "";
   if(!$("SUBTITLE_LANGUAGES").value && !S.values.TG_API_ID) $("SUBTITLE_LANGUAGES").value = "eng";
+  if(S.values.DUPLICATE_CHECK) $("DUPLICATE_CHECK").value = S.values.DUPLICATE_CHECK.toLowerCase() === "false" ? "false" : "true";
   if(S.values.ORGANIZE_AUTO) $("ORGANIZE_AUTO").value = S.values.ORGANIZE_AUTO.toLowerCase() === "true" ? "true" : "false";
   renderFolders();
   for(const [k] of FOLDERS) inspect(k);

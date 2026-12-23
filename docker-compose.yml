@@ -18,3 +18,18 @@ services:
                                             # No SSD? use the same disk as /media.
     # Optional: settings can also come from a .env file (see .env.example) instead of the setup page.
     # env_file: .env
+    labels:
+      - com.centurylinklabs.watchtower.enable=true   # lets the optional updater below touch only this container
+
+  # Optional: one-tap updates from Telegram (⬆️ Update now, /update). Watchtower pulls the new image and
+  # restarts Downsort; label-enable keeps it away from your other containers. To use it, uncomment this
+  # block and set the same random WATCHTOWER_TOKEN here and in the setup page (or .env).
+  # watchtower:
+  #   image: nickfedor/watchtower:1.25.0
+  #   container_name: downsort-watchtower
+  #   restart: unless-stopped
+  #   command: --http-api-update --label-enable --cleanup
+  #   environment:
+  #     - WATCHTOWER_HTTP_API_TOKEN=change-me-to-a-long-random-string
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
