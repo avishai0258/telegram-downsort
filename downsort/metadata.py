@@ -16,6 +16,8 @@ import aiohttp
 
 log = logging.getLogger("downsort.metadata")
 TMDB = "https://api.themoviedb.org/3"
+WIKI_UA = "Downsort (https://github.com/avishai0258/telegram-downsort)"
+WIKI_TMDB_PROP = {"movie": "P4947", "series": "P4983"}     # Wikidata: TMDB movie id / TMDB TV id
 SURE = 0.85       # score at or above this is applied without asking
 
 
@@ -58,6 +60,17 @@ def _norm(s: str) -> str:
 
 def _digits(s: str) -> set[str]:
     return set(re.findall(r"\d+", s or ""))
+
+
+def _similar(a: str, b: str) -> float:
+    """0..1 likeness of two names, ignoring words in only one of them ("הבית של הדרקון" ~ "בית הדרקון")."""
+    x, y = _norm(a), _norm(b)
+    if not x or not y:
+        return 0.0
+    ratio = difflib.SequenceMatcher(None, x, y).ratio()
+    wa, wb = set(x.split()), set(y.split())
+    shared = len(wa & wb) / min(len(wa), len(wb))
+    return max(ratio, 0.85 * shared if len(wa & wb) >= 2 or min(len(wa), len(wb)) == 1 else 0.0)
 
 
 def score(query: str, year: int | None, titles: list[str], cand_year: int | None) -> float:
@@ -234,6 +247,17 @@ class Lookup:
                     part = await self._sequel(title, year)
                     if part and (not best or part.score > best[0].score):
                         best = [part] + [m for m in best if m.tmdb_id != part.tmdb_id][:limit - 1]
+                if not (best and best[0].sure):
+                    # TMDB only knows one name per language ("החופשה של בין"), people write others
+                    # ("החופשה של מיסטר בין"): Wikipedia's search is forgiving and Wikidata
+                    # links the article to the exact TMDB id.
+                    try:
+                        wiki = await self._wiki(kind, title, year)
+                    except Exception as e:  # noqa: BLE001
+                        wiki = None
+                        log.info("wikipedia lookup for %r: %s", title, e)
+                    if wiki and (not best or wiki.score > best[0].score):
+                        best = [wiki] + [m for m in best if m.tmdb_id != wiki.tmdb_id][:limit - 1]
                 return best
             if self.jellyfin:
                 hit = await self.jellyfin.remote_search(kind, title, year, self.language.split("-")[0])
@@ -244,6 +268,57 @@ class Lookup:
         except Exception as e:  # noqa: BLE001 - lookup failure must never stop a download
             log.warning("lookup failed for %r: %s", title, e)
         return []
+
+    async def _wiki_get(self, host: str, **params) -> dict:
+        params.setdefault("format", "json")
+        async with self.http.get(f"https://{host}/w/api.php", params=params, headers={"User-Agent": WIKI_UA},
+                                 timeout=aiohttp.ClientTimeout(total=15)) as r:
+            r.raise_for_status()
+            return await r.json()
+
+    async def _wiki(self, kind: str, title: str, year: int | None) -> Match | None:
+        """Search Wikipedia (Hebrew for a Hebrew name), follow the article to Wikidata and its TMDB id.
+        Sure only when the year matches; without a year it is offered but asked about."""
+        hebrew = bool(re.search(r"[\u0590-\u05FF]", title))
+        host = "he.wikipedia.org" if hebrew else "en.wikipedia.org"
+        word = ("סרט" if kind == "movie" else "סדרה") if hebrew else ("film" if kind == "movie" else "TV series")
+        query = " ".join(x for x in (title, str(year) if year else "", word) if x)
+        found = (await self._wiki_get(host, action="query", list="search", srsearch=query, srlimit=5)
+                 ).get("query", {}).get("search") or []
+        names = [x["title"] for x in found]
+        if not names:
+            return None
+        pages = (await self._wiki_get(host, action="query", prop="pageprops", ppprop="wikibase_item",
+                                      titles="|".join(names))).get("query", {}).get("pages", {})
+        qids = {p["title"]: p.get("pageprops", {}).get("wikibase_item") for p in pages.values()}
+        ids = [qids[n] for n in names if qids.get(n)]
+        if not ids:
+            return None
+        ents = (await self._wiki_get("www.wikidata.org", action="wbgetentities", ids="|".join(ids),
+                                     props="claims")).get("entities", {})
+        prop = WIKI_TMDB_PROP[kind]
+        best: Match | None = None
+        for rank, n in enumerate(names):     # Wikipedia's order: best match first
+            claims = (ents.get(qids.get(n) or "", {}).get("claims") or {}).get(prop) or []
+            value = claims[0].get("mainsnak", {}).get("datavalue", {}).get("value") if claims else None
+            if not value or not str(value).isdigit():
+                continue
+            official, oy = await self._official(kind, int(value))
+            if year and oy and abs(oy - year) > 1:
+                continue                     # a different film with a similar name
+            # how close the article's name is to what was written ("(סרט, 2007)" removed)
+            sim = _similar(title, re.sub(r"\s*\(.*?\)\s*", " ", n).strip())
+            if sim < 0.45:
+                continue
+            s = (0.9 if sim >= 0.6 else 0.8) if year and oy else min(0.8, 0.5 + 0.35 * sim)
+            s -= 0.02 * rank
+            if not best or s > best.score:
+                best = Match(kind=kind, title=official, year=oy, tmdb_id=int(value), score=round(s, 3),
+                             local_title=n, source="wikipedia")
+        if best:
+            log.info("wikipedia: %r -> %s -> TMDB %s %s (%s)", title, best.local_title, best.tmdb_id,
+                     best.title, best.year)
+        return best
 
     async def find(self, kind: str, title: str, year: int | None) -> Match | None:
         """Best candidate when it is reasonably close; None when nothing fits."""

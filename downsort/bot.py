@@ -1157,7 +1157,7 @@ class Bot(OrganizeMixin):
         await self.update(job, force=True)
         if job.kind == "other":
             note = ""
-        elif job.match and job.match.source == "tmdb":
+        elif job.match and job.match.source in ("tmdb", "wikipedia"):
             note = f"\n🎯 Found on TMDB: <a href=\"{job.match.url}\">{ui.esc(job.match.title)} ({job.match.year or '?'})</a>"
         elif job.match:
             note = "\n🎯 Found by Jellyfin's search."

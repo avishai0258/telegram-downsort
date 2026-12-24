@@ -31,3 +31,10 @@ def test_number_means_part_of_the_collection():
         best = asyncio.run(lk.candidates("movie", title, 2024))
         assert best and best[0].tmdb_id == 3 and best[0].sure, title
     assert asyncio.run(lk.candidates("movie", "Venom 5", None)) == []
+
+
+def test_similar_names():
+    from downsort.metadata import _similar
+    assert _similar("החופשה של מיסטר בין", "החופשה של בין") >= 0.6
+    assert _similar("הבית של הדרקון", "בית הדרקון") >= 0.6
+    assert _similar("הבית של הדרקון", "דרקונים") < 0.45
