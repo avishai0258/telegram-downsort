@@ -195,11 +195,11 @@ class Lookup:
         return best
 
     async def _sequel(self, title: str, year: int | None) -> Match | None:
-        """"Venom 3" / "ונום 3": TMDB calls it "Venom: The Last Dance", so find "Venom",
+        """"Venom 3" / "ונום 3" (or "ג'ון וויק 1", part one): TMDB calls it "Venom: The Last Dance", so find "Venom",
         open its collection and take the 3rd film by release date."""
         for t in [title] + _trimmed(title):
             m = re.fullmatch(r"(.+?)\s+(\d{1,2})", t.strip())
-            if not m or int(m.group(2)) < 2:
+            if not m or int(m.group(2)) < 1:
                 continue
             base, n = m.group(1), int(m.group(2))
             lang = self.language if _is_latin(base) else "he-IL" if re.search(r"[֐-׿]", base) else self.language
@@ -218,7 +218,10 @@ class Lookup:
                     continue
                 p = parts[n - 1]
                 py = _year(p.get("release_date"))
-                s = score(base, year, names, py) * (0.97 if t == title else 0.92)
+                s = score(base, year, names, py)
+                if year is None or (py and abs(py - year) <= 1):
+                    s = max(s, 0.9)      # a named collection plus its part number is a strong match
+                s *= 0.97 if t == title else 0.92
                 log.info("sequel %r -> part %d of collection %s: %s (%s)", t, n, coll, p.get("title"), py)
                 return Match(kind="movie", title=(p.get("title") or "").strip(), year=py, tmdb_id=p.get("id"),
                              score=round(s, 3), local_title=p.get("title") or "")
@@ -251,11 +254,17 @@ class Lookup:
                     # TMDB only knows one name per language ("החופשה של בין"), people write others
                     # ("החופשה של מיסטר בין"): Wikipedia's search is forgiving and Wikidata
                     # links the article to the exact TMDB id.
-                    try:
-                        wiki = await self._wiki(kind, title, year)
-                    except Exception as e:  # noqa: BLE001
-                        wiki = None
-                        log.info("wikipedia lookup for %r: %s", title, e)
+                    wiki = None
+                    # also without unknown uploader words around the name ("Gramovies ... ת.מ")
+                    for t in [title] + _trimmed(title):
+                        try:
+                            wiki = await self._wiki(kind, re.sub(r"\s1$", "", t), year)
+                        except Exception as e:  # noqa: BLE001
+                            log.info("wikipedia lookup for %r: %s", t, e)
+                        if wiki:
+                            if t != title:
+                                wiki.score = round(wiki.score * 0.95, 3)
+                            break
                     if wiki and (not best or wiki.score > best[0].score):
                         best = [wiki] + [m for m in best if m.tmdb_id != wiki.tmdb_id][:limit - 1]
                 return best

@@ -1,3 +1,4 @@
+from downsort import naming
 import pytest
 
 from downsort.naming import episode_relpath, movie_relpath, parse
@@ -40,3 +41,8 @@ def test_paths():
     assert movie_relpath("Mission: Impossible", 1996, ".mp4") == \
         "Mission - Impossible (1996)/Mission - Impossible (1996).mp4"
     assert episode_relpath("X", 1, 1, ".mkv", episode_end=2) == "X/Season 01/X S01E01-E02.mkv"
+
+
+def test_uploader_and_embedded_subs_tags():
+    p = naming.parse("Gramovies  ג'ון וויק 1 ת.מ BluRay 720p.mp4", "")
+    assert p.title == "ג'ון וויק 1"
